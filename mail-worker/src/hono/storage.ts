@@ -22,6 +22,8 @@ export interface WorkerEnv {
 	ai_model?: string;
 	email?: SendEmail;
 	forward: SendEmail;
+	WEBHOOK_URL?: string;
+	WEBHOOK_SECRET?: string;
 }
 
 export interface AppEnv {

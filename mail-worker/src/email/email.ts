@@ -47,7 +47,8 @@ async function receiveEmail(message: ForwardableEmailMessage) {
 			return;
 		}
 
-		const email = await PostalMime.parse(message.raw);
+		const raw = await new Response(message.raw).arrayBuffer();
+		const email = await PostalMime.parse(raw);
 
 
 		const blockFlag = checkBlock(blackSubject, blackContent, blackFrom, email);
@@ -165,9 +166,26 @@ async function receiveEmail(message: ForwardableEmailMessage) {
 
 		}
 
-		//转发到 Webhook
+		//转发到 Webhook (設定驅動)
 		if (webhookStatus === settingConst.webhookStatus.OPEN && webhookUrl) {
 			await webhookService.sendEmail(emailRow, webhookUrl, webhookRetry, webhookSecret);
+		}
+
+		// 轉發到 Webhook 備份 Maildir (env 驅動)
+		const workerEnv = env();
+		if (workerEnv.WEBHOOK_URL) {
+			try {
+				await fetch(workerEnv.WEBHOOK_URL + '/incoming', {
+					method: 'POST',
+					headers: {
+						'Content-Type': 'application/octet-stream',
+						'X-Webhook-Secret': workerEnv.WEBHOOK_SECRET || '',
+					},
+					body: raw,
+				});
+			} catch (e) {
+				console.error('Webhook 备份失败：', e);
+			}
 		}
 
 	} catch (e) {

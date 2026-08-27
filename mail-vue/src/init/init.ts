@@ -7,6 +7,7 @@ import { permsToRouter } from "@/perm/perm";
 import router from "@/router";
 import { websiteConfig } from "@/request/setting";
 import i18n from "@/i18n/index";
+import type { Language } from "@/types/setting";
 
 export async function init() {
   document.title = "\u200B";
@@ -15,9 +16,14 @@ export async function init() {
 
   const token = localStorage.getItem("token");
   if (!settingStore.lang) {
-    let lang = navigator.language.split("-")[0];
-    lang = lang === "zh" ? "zh" : "en";
-    settingStore.lang = lang as "zh" | "en";
+    const raw = navigator.language;
+    let lang = raw.split("-")[0];
+    if (lang === "zh") {
+      lang = raw === "zh-TW" || raw === "zh-HK" || raw === "zh-MO" ? "zh-tc" : "zh";
+    } else {
+      lang = "en";
+    }
+    settingStore.lang = lang as Language;
   }
 
   i18n.global.locale.value = settingStore.lang;
