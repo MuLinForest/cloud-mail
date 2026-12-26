@@ -15,14 +15,14 @@
         <Icon v-perm="'email:delete'" class="icon delete" icon="uiw:delete" width="16" height="16"
               v-if="getSelectedMailsIds().length > 0"
               @click="handleDelete"/>
-        <Icon v-perm="'email:delete'" class="icon delete" icon="fluent:mail-read-20-regular" width="21" height="21"
+        <Icon class="icon delete" icon="fluent:mail-read-20-regular" width="21" height="21"
               v-if="getSelectedMailsIds().length > 0 && showUnread"
               @click="handleRead"/>
         <folder-menu v-if="checkedEmailCount && canMove" :folders="emailStore.folders" :moving="moving"
                      :current-id="selectedFolderId" @move="moveMessages($event, getSelectedMailsIds())" />
-        <el-button v-if="type === 'trash' && checkedEmailCount" v-perm="'email:delete'" link
+        <el-button v-if="type === 'trash' && checkedEmailCount" link class="restore-button"
                    :aria-label="t('restore')" @click="restoreMail(getSelectedMailsIds())">
-          <Icon icon="carbon:reset-alt" width="20" height="20" />
+          <Icon icon="carbon:reset-alt" width="18" height="18" />
         </el-button>
       </div>
 
@@ -67,11 +67,6 @@
                     <el-tooltip v-if="item.statusIcon" effect="dark" :content="item.statusIcon.content">
                       <Icon :icon="item.statusIcon.icon" :style="`color: ${item.statusIcon.color}`" width="20" height="20"/>
                     </el-tooltip>
-                    <div class="del-status" v-if="item.isDel === 1 && item.status !== 6">
-                      <el-tooltip effect="dark" :content="item.isDelContent">
-                        <Icon class="icon" icon="mdi:email-remove" width="20" height="20"/>
-                      </el-tooltip>
-                    </div>
                   </div>
                   <div v-else></div>
                   <span class="name">
@@ -202,13 +197,14 @@
               </div>
             </template>
           </el-dropdown-item>
-          <el-dropdown-item v-if="type === 'trash'" v-perm="'email:delete'" @click="restoreMail([rightClickEmail.emailId])">
+          <el-dropdown-item v-if="type === 'trash'" @click="restoreMail([rightClickEmail.emailId])">
             <div class="right-dropdown-item">
               <Icon icon="carbon:reset-alt" width="20" height="20" />
               <span>{{ t('restore') }}</span>
             </div>
           </el-dropdown-item>
-          <el-dropdown-item :divided="canForward || type === 'trash' || type === 'all-email'" @click="deleteMessages([rightClickEmail.emailId], 'delOneEmailConfirm')">
+          <el-dropdown-item v-if="hasPerm(type === 'all-email' ? 'all-email:delete' : 'email:delete')"
+                            :divided="canForward || type === 'trash' || type === 'all-email'" @click="deleteMessages([rightClickEmail.emailId], 'delOneEmailConfirm')">
             <template #default>
               <div class="right-dropdown-item">
                 <Icon icon="uiw:delete" width="16" height="20" style="margin-left: 1px;margin-right: 3px" />
@@ -217,11 +213,11 @@
             </template>
           </el-dropdown-item>
           <li v-if="showUnread || canMove || showStar" role="separator" class="el-dropdown-menu__item--divided"></li>
-          <el-dropdown-item v-if="showUnread" @click="emailRead(rightClickEmail.emailId)" >
+          <el-dropdown-item v-if="showUnread" @click="toggleRead(rightClickEmail)">
             <template #default>
               <div class="right-dropdown-item">
-                <Icon icon="fluent:mail-read-20-regular" width="20" height="20" />
-                <span>{{t('markAsRead')}}</span>
+                <Icon :icon="isRead ? 'fluent:mail-unread-28-regular' : 'fluent:mail-read-20-regular'" width="20" height="20" />
+                <span>{{ t(isRead ? 'markAsUnread' : 'markAsRead') }}</span>
               </div>
             </template>
           </el-dropdown-item>
@@ -236,8 +232,9 @@
           <el-dropdown-item v-if="showStar" @click="starChange(rightClickEmail)">
             <template #default>
               <div class="right-dropdown-item">
-                <Icon icon="solar:star-line-duotone" width="19" height="19"/>
-                <span>{{t('star')}}</span>
+                <Icon v-if="rightClickEmail.isStar" icon="fluent-color:star-16" width="20" height="20"/>
+                <Icon v-else icon="solar:star-line-duotone" width="19" height="19"/>
+                <span>{{ t(rightClickEmail.isStar ? 'unstar' : 'star') }}</span>
               </div>
             </template>
           </el-dropdown-item>
@@ -268,6 +265,7 @@ import {sleep} from "@/utils/time-utils.js"
 import {fromNow} from "@/utils/day.js";
 import {useI18n} from "vue-i18n";
 import {EmailUnreadEnum} from "@/enums/email-enum.js";
+import {hasPerm} from '@/perm/perm.js'
 import { UseVirtualList } from '@vueuse/components'
 import { useEventListener, useScroll } from '@vueuse/core'
 
@@ -367,6 +365,7 @@ const dropdownRef = ref(null);
 const dropdownCloseLock = ref(false);
 const dropdownShow = ref(false);
 const rightClickEmail = ref({});
+const isRead = computed(() => rightClickEmail.value.unread === EmailUnreadEnum.READ)
 const MAX_SELECT_COUNT = 95;
 const checkedEmailCount = ref(0);
 const isSelectMax = computed(() => checkedEmailCount.value >= MAX_SELECT_COUNT);
@@ -637,25 +636,22 @@ function changeAccountShow() {
   uiStore.accountShow = !uiStore.accountShow;
 }
 
-const handleRead = () => {
-  const emailIds = getSelectedMailsIds();
-  props.emailRead(emailIds);
-  localRead(emailIds);
+function handleRead() {
+  return setReadState(getSelectedMailsIds(), EmailUnreadEnum.READ)
 }
 
-function emailRead(emailId) {
-  props.emailRead([emailId])
-  localRead([emailId]);
+function toggleRead(email) {
+  const unread = email.unread === EmailUnreadEnum.READ ? EmailUnreadEnum.UNREAD : EmailUnreadEnum.READ
+  return setReadState([email.emailId], unread)
 }
 
-function localRead(emailIds) {
-  emailIds.forEach(emailId => {
-    const index = emailList.findIndex(email => email.emailId === emailId);
-    if (index > -1) {
-      emailStore.updateCachedEmail(emailId, {unread: EmailUnreadEnum.READ})
-      emailList[index].checked = false;
-    }
-  })
+async function setReadState(emailIds, unread) {
+  await props.emailRead(emailIds, unread)
+  for (const emailId of emailIds) {
+    emailStore.updateCachedEmail(emailId, {unread})
+    const item = emailList.find(email => email.emailId === emailId)
+    if (item) item.checked = false
+  }
 }
 
 function moveFromMenu(folderId) {
@@ -915,10 +911,11 @@ function handleList(list) {
       7: { icon: 'ic:round-mark-email-read', color: '#FBBD08', content: t('noRecipient') },
     };
 
-    if (email.isDel === 1) {
-      email.isDelContent = t('selectDeleted');
-    }
     email.statusIcon = statusIconMap[email.status];
+    if (props.type === 'all-email' && email.isDel === 1 && email.statusIcon) {
+      email.statusIcon.color = 'var(--el-color-info)'
+      email.statusIcon.content = t('deletedMailStatus', {status: email.statusIcon.content})
+    }
     applyHighlight(email);
   })
 }
@@ -1171,12 +1168,7 @@ function renderHighlight(value) {
 
       .email-status {
         display: flex;
-        flex-direction: column;
-        align-content: center;
-        @media (max-width: 1366px) {
-          flex-direction: row;
-          gap: 5px;
-        }
+        align-items: center;
       }
 
       .name {
@@ -1375,6 +1367,12 @@ function renderHighlight(value) {
   padding: 3px 15px;
   box-shadow: var(--header-actions-border);
 
+  .restore-button {
+    padding: 0;
+    border: none;
+    height: 20px;
+  }
+
   .header-left {
     display: flex;
     flex-wrap: wrap;
@@ -1413,17 +1411,6 @@ function renderHighlight(value) {
     margin-left: 15px;
   }
 }
-
-.del-status {
-  color: var(--el-color-info);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  bottom: 1px;
-}
-
-
 
 .email-context-menu {
   min-width: 165px;
