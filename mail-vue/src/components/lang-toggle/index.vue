@@ -12,7 +12,7 @@
   </Teleport>
 </template>
 
-<script setup>
+<script setup lang="ts">
 // 繁/简 切換鈕。刻意不放在 layout/header/index.vue 裡：上游長期在改那個檔，
 // 每次 auto-merge rebase 都會撞。這裡用 Teleport 掛進 header 的 .toolbar，
 // 找不到目標就什麼都不畫（設定頁的語言下拉仍是可用路徑）。
@@ -20,8 +20,8 @@ import {onBeforeUnmount, onMounted, ref} from 'vue'
 import {useSettingStore} from '@/store/setting'
 
 const settingStore = useSettingStore()
-const target = ref(null)
-let observer = null
+const target = ref<Element | null>(null)
+let observer: MutationObserver | null = null
 
 function resolveTarget() {
   const el = document.querySelector('.header .toolbar') || null
@@ -47,7 +47,7 @@ onBeforeUnmount(() => {
 
 function toggle() {
   const lang = settingStore.lang === 'zh-tc' ? 'zh' : 'zh-tc'
-  let setting = {}
+  let setting: Record<string, unknown> = {}
   try {
     setting = JSON.parse(localStorage.getItem('setting') || '{}')
   } catch (e) {
