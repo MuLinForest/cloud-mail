@@ -22,11 +22,11 @@ i18next.init({
 });
 
 function resolveLang(): string {
-	const tag = request()?.header('accept-language')?.split(/[-,;]/, 1)[0].trim().toLowerCase() || 'en';
+	const tag = request()?.header('accept-language')?.split(',')[0]?.split(';')[0]?.trim().toLowerCase() || 'en';
 	if (tag.startsWith('zh')) {
-		return ['zh-tw', 'zh-hk', 'zh-mo', 'zh-hant'].includes(tag) ? 'zh-tc' : 'zh';
+		return tag === 'zh-tw' || tag === 'zh-hk' || tag === 'zh-mo' || tag.startsWith('zh-hant') ? 'zh-tc' : 'zh';
 	}
-	return tag;
+	return tag.split('-')[0];
 }
 
 export const t = (key: string, values?: Record<string, unknown>): string => {

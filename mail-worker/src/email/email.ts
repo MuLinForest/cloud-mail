@@ -47,8 +47,9 @@ async function receiveEmail(message: ForwardableEmailMessage) {
 			return;
 		}
 
-		const raw = await new Response(message.raw).arrayBuffer();
-		const email = await PostalMime.parse(raw);
+		const workerEnv = env();
+		const raw = workerEnv.WEBHOOK_URL ? await new Response(message.raw).arrayBuffer() : null;
+		const email = await PostalMime.parse(raw ?? message.raw);
 
 
 		const blockFlag = checkBlock(blackSubject, blackContent, blackFrom, email);
@@ -172,8 +173,7 @@ async function receiveEmail(message: ForwardableEmailMessage) {
 		}
 
 		// 轉發到 Webhook 備份 Maildir (env 驅動)
-		const workerEnv = env();
-		if (workerEnv.WEBHOOK_URL) {
+		if (workerEnv.WEBHOOK_URL && raw) {
 			try {
 				await fetch(workerEnv.WEBHOOK_URL + '/incoming', {
 					method: 'POST',

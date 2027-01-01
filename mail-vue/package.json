@@ -7,7 +7,7 @@
     "dev": "vite --mode dev",
     "remote": "vite --mode remote",
     "typecheck": "vue-tsc --noEmit",
-    "build": "pnpm run typecheck && vite build --mode release && node scripts/verify-lang-toggle.mjs",
+    "build": "pnpm run typecheck && vite build --mode release && node scripts/verify-lang-toggle.mjs && node scripts/verify-i18n.mjs",
     "eo": "pnpm run typecheck && vite build --mode eo",
     "preview": "vite preview"
   },

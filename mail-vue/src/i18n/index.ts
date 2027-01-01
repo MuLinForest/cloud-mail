@@ -4,6 +4,7 @@ import zh from './zh'
 import zhTc from './zh-tc'
 const i18n = createI18n({
     legacy: false,
+    fallbackLocale: 'zh',
     messages: {
         zh,
         'zh-tc': zhTc,

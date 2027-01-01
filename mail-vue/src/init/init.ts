@@ -16,10 +16,10 @@ export async function init() {
 
   const token = localStorage.getItem("token");
   if (!settingStore.lang) {
-    const raw = navigator.language;
+    const raw = navigator.language.toLowerCase();
     let lang = raw.split("-")[0];
     if (lang === "zh") {
-      lang = raw === "zh-TW" || raw === "zh-HK" || raw === "zh-MO" ? "zh-tc" : "zh";
+      lang = raw === "zh-tw" || raw === "zh-hk" || raw === "zh-mo" || raw.startsWith("zh-hant") ? "zh-tc" : "zh";
     } else {
       lang = "en";
     }
