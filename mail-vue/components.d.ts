@@ -58,6 +58,7 @@ declare module 'vue' {
     EmailSearch: typeof import('./src/components/email-search/index.vue')['default']
     FolderMenu: typeof import('./src/components/email-scroll/folder-menu.vue')['default']
     Hamburger: typeof import('./src/components/hamburger/index.vue')['default']
+    LangToggle: typeof import('./src/components/lang-toggle/index.vue')['default']
     Loading: typeof import('./src/components/loading/index.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
